@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gate Assistant Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <style>
+        :root {
+            --primary: #2D5F8B;
+            --secondary: #FFC72C;
+            --accent: #D22630;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        
+        .timeline-item.active {
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .timeline-item.completed {
+            opacity: 0.7;
+        }
+        
+        .modal {
+            transition: all 0.3s ease;
+        }
+        
+        .announcement-btn {
+            transition: transform 0.2s;
+        }
+        
+        .announcement-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        @media (max-width: 640px) {
+            .input-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <header class="bg-[var(--primary)] text-white p-4 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center">
+                <i data-feather="shield" class="mr-2"></i>
+                Gate Assistant Tool
+            </h1>
+            <div class="text-sm">Unofficial operational tool for Velora Gate Agents by @HassanElmzouart</div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 max-w-6xl">
+        <!-- Flight Input Section -->
+        <section class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4 text-[var(--primary)] flex items-center">
+                <i data-feather="edit-2" class="mr-2"></i>
+                Flight Details
+            </h2>
+            
+            <form id="flightForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Required Fields -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Flight Number *</label>
+                    <input type="text" id="flightNumber" required 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Destination (IATA) *</label>
+                    <input type="text" id="destination" required 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)] uppercase">
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">STD (HH:MM) *</label>
+                    <input type="text" id="std" required 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Gate Number *</label>
+                    <input type="text" id="gateNumber" required 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)] uppercase">
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Aircraft Type *</label>
+                    <select id="aircraftType" required 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                        <option value="">Select Aircraft Type</option>
+                        <option value="NB">Narrow Body</option>
+                        <option value="WB">Wide Body</option>
+                        <option value="A380">Super Jumbo (A380)</option>
+                    </select>
+                </div>
+                
+                <!-- Optional Fields -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Dispatcher Number</label>
+                    <input type="text" id="dispatcherNumber" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Gate Agent 1</label>
+                    <input type="text" id="gateAgent1" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="block text-sm font-medium text-gray-700">Gate Agent 2</label>
+                    <input type="text" id="gateAgent2" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                </div>
+                
+                <div class="space-y-2 flex items-center">
+                    <input type="checkbox" id="wetLease" class="mr-2 h-5 w-5">
+                    <label class="text-sm font-medium text-gray-700">Wet-Leased Flight</label>
+                </div>
+                
+                <div id="wetLeaseContainer" class="space-y-2 hidden">
+                    <label class="block text-sm font-medium text-gray-700">Wet Lease Operator</label>
+                    <input type="text" id="wetLeaseOperator" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+                </div>
+                
+                <div class="md:col-span-2 lg:col-span-3 flex justify-end">
+                    <button type="submit" 
+                        class="px-6 py-2 bg-[var(--primary)] text-white rounded-md hover:bg-[#234a70] transition flex items-center">
+                        <i data-feather="check-circle" class="mr-2"></i>
+                        Submit Flight
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Flight Study Output -->
+        <section id="flightStudySection" class="hidden bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4 text-[var(--primary)] flex items-center">
+                <i data-feather="book-open" class="mr-2"></i>
+                Flight Study
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h3 class="font-medium text-gray-700">85A Flight</h3>
+                    <p id="flight85A" class="text-lg font-semibold">-</p>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h3 class="font-medium text-gray-700">AvSec Flight</h3>
+                    <p id="flightAvSec" class="text-lg font-semibold">-</p>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h3 class="font-medium text-gray-700">DVU Flight</h3>
+                    <p id="flightDVU" class="text-lg font-semibold">-</p>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h3 class="font-medium text-gray-700">Gate Type</h3>
+                    <p id="gateType" class="text-lg font-semibold">-</p>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h3 class="font-medium text-gray-700">Aircraft Category</h3>
+                    <p id="aircraftCategory" class="text-lg font-semibold">-</p>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h3 class="font-medium text-gray-700">Boarding Method</h3>
+                    <p id="boardingMethod" class="text-lg font-semibold">-</p>
+                </div>
+                
+                <div id="dispatcherInfo" class="bg-gray-50 p-4 rounded-lg border border-gray-200 hidden">
+                    <h3 class="font-medium text-gray-700">Dispatcher</h3>
+                    <p id="dispatcherNumberOutput" class="text-lg font-semibold">-</p>
+                </div>
+                
+                <div id="agentsInfo" class="bg-gray-50 p-4 rounded-lg border border-gray-200 hidden">
+                    <h3 class="font-medium text-gray-700">Gate Agents</h3>
+                    <p id="gateAgentsOutput" class="text-lg font-semibold">-</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stationeries Checklist -->
+        <section id="checklistSection" class="hidden bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-[var(--primary)] flex items-center">
+                    <i data-feather="check-square" class="mr-2"></i>
+                    Stationeries Checklist
+                </h2>
+                <button id="toggleChecklist" class="text-sm text-[var(--primary)] hover:underline">
+                    Hide Checklist
+                </button>
+            </div>
+            
+            <div id="checklistItems" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                <!-- Checklist items will be added here by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Boarding Timeline -->
+        <section id="timelineSection" class="hidden bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4 text-[var(--primary)] flex items-center">
+                <i data-feather="clock" class="mr-2"></i>
+                Boarding Timeline
+            </h2>
+            
+            <div class="mb-4 flex items-center">
+                <div class="mr-4">
+                    <span class="font-medium">Current Time:</span>
+                    <span id="currentTime" class="ml-2 font-semibold">-</span>
+                </div>
+                <div>
+                    <span class="font-medium">STD:</span>
+                    <span id="stdDisplay" class="ml-2 font-semibold">-</span>
+                </div>
+            </div>
+            
+            <div id="timelineContainer" class="space-y-2">
+                <!-- Timeline items will be added here by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Announcements Panel -->
+        <section id="announcementsSection" class="hidden bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold mb-4 text-[var(--primary)] flex items-center">
+                <i data-feather="mic" class="mr-2"></i>
+                Announcements
+            </h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <button class="announcement-btn bg-[var(--primary)] text-white p-3 rounded-lg flex items-center justify-center text-center hover:bg-[#234a70] transition"
+                    data-announcement="preBoarding">
+                    <i data-feather="volume-2" class="mr-2"></i>
+                    Pre-Boarding
+                </button>
+                
+                <button class="announcement-btn bg-[var(--primary)] text-white p-3 rounded-lg flex items-center justify-center text-center hover:bg-[#234a70] transition"
+                    data-announcement="priorityGroup1">
+                    <i data-feather="volume-2" class="mr-2"></i>
+                    Priority Group 1
+                </button>
+                
+                <button class="announcement-btn bg-[var(--primary)] text-white p-3 rounded-lg flex items-center justify-center text-center hover:bg-[#234a70] transition"
+                    data-announcement="priorityGroup2">
+                    <i data-feather="volume-2" class="mr-2"></i>
+                    Priority Group 2
+                </button>
+                
+                <button class="announcement-btn bg-[var(--primary)] text-white p-3 rounded-lg flex items-center justify-center text-center hover:bg-[#234a70] transition"
+                    data-announcement="group3">
+                    <i data-feather="volume-2" class="mr-2"></i>
+                    Group 3
+                </button>
+                
+                <button class="announcement-btn bg-[var(--primary)] text-white p-3 rounded-lg flex items-center justify-center text-center hover:bg-[#234a70] transition"
+                    data-announcement="group4to6">
+                    <i data-feather="volume-2" class="mr-2"></i>
+                    Group 4-6
+                </button>
+                
+                <button class="announcement-btn bg-[var(--primary)] text-white p-3 rounded-lg flex items-center justify-center text-center hover:bg-[#234a70] transition"
+                    data-announcement="finalCall">
+                    <i data-feather="volume-2" class="mr-2"></i>
+                    Final Call
+                </button>
+                
+                <button class="announcement-btn bg-[var(--accent)] text-white p-3 rounded-lg flex items-center justify-center text-center hover:bg-[#b81f28] transition"
+                    data-announcement="individualPaging">
+                    <i data-feather="volume-2" class="mr-2"></i>
+                    Individual Paging
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Announcement Modal -->
+    <div id="announcementModal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-[var(--primary)]" id="modalTitle"></h3>
+                    <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                        <i data-feather="x"></i>
+                    </button>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                    <p id="announcementText" class="whitespace-pre-line"></p>
+                </div>
+                
+                <div class="flex justify-end">
+                    <button id="copyAnnouncement" class="px-4 py-2 bg-[var(--secondary)] text-gray-800 rounded-md hover:bg-[#e6b422] transition flex items-center">
+                        <i data-feather="copy" class="mr-2"></i>
+                        Copy to Clipboard
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Flight Data
+        const flight85A = ['MNL', 'KWI', 'JED', 'CAI', 'RUH', 'AMM', 'KHI', 'BOM', 'LHE', 'DEL', 'MAA', 'ISB', 'AMD', 'NRT', 'BKK', 'TLV'];
+        const flightAvSec = ['SYD', 'MEL', 'LHR', 'MAN', 'TLV', 'YYZ'];
+        const flightDVU = ['CDG', 'MAN', 'LHR', 'YYZ'];
+        
+        const openGates = ['A2', 'A3', 'A7', 'A8', 'A9', 'B13', 'B14', 'B15', 'B20', 'B22', 'B23', 'B24', 'B25', 'B26', 'C27', 'C30', 'C31', 'C36', 'C38', 'C39', 'C40', 'C41', 'C42', 'D44', 'D48', 'D49'];
+        const closedGates = ['A4', 'A5', 'A6', 'B16', 'B17', 'B18', 'B19', 'B21', 'C32', 'C33', 'C34', 'C35', 'C37', 'D45', 'D46', 'D47'];
+        const enhancedGates = ['A1', 'B10', 'B11', 'B12', 'C28', 'C29', 'D43'];
+        const busGates = ['E2', 'E3', 'E4', 'E5', 'F'];
+        
+        // Timing Data
+        const timingData = {
+            "Arrive at gate / Sign in to system / Check equipment / Check signage / Assign flight / Prepare dispatcher": {
+                "NB-C": -55, "NB-B": -55, "WB-C": -70, "WB-B": -70, "A380-C": -90, "A380-B": -90
+            },
+            "Update FIDS – 'Gate Open'": {
+                "NB-C": -50, "NB-B": -50, "WB-C": -65, "WB-B": -65, "A380-C": -85, "A380-B": -85
+            },
+            "Make Pre-boarding announcement (Closed gates)": {
+                "NB-C": -46, "NB-B": -46, "WB-C": -62, "WB-B": -62, "A380-C": -80, "A380-B": -80
+            },
+            "Start Pre-boarding (if applicable) (Open gates)": {
+                "NB-C": -27, "NB-B": -48, "WB-C": -43, "WB-B": -63, "A380-C": -56, "A380-B": -78
+            },
+            "Update FIDS – 'Boarding'": {
+                "NB-C": -26, "NB-B": -47, "WB-C": -42, "WB-B": -62, "A380-C": -55, "A380-B": -77
+            },
+            "Start Green light boarding / Zonal & Class boarding announcements": {
+                "NB-C": -24, "NB-B": -45, "WB-C": -39, "WB-B": -60, "A380-C": -54, "A380-B": -75
+            },
+            "Release first bus": {
+                "NB-C": -35, "NB-B": -35, "WB-C": -50, "WB-B": -50, "A380-C": -65, "A380-B": -65
+            },
+            "Print onboard documents": {
+                "NB-C": -23, "NB-B": -35, "WB-C": -35, "WB-B": -35, "A380-C": -40, "A380-B": -40
+            },
+            "Update FIDS – 'Last call'": {
+                "NB-C": -22, "NB-B": -30, "WB-C": -30, "WB-B": -30, "A380-C": -40, "A380-B": -40
+            },
+            "Pass baggage offload details": {
+                "ALL": -20
+            },
+            "Page missing passenger by name": {
+                "ALL": -19
+            },
+            "Update FIDS – 'Gate closed'": {
+                "ALL": -16
+            },
+            "Check on board for missing pax / Print MPRT / Offload pax / Print load details": {
+                "ALL": -15
+            },
+            "Release last bus / Final paperwork": {
+                "ALL": -12
+            },
+            "Boarding complete / All passengers onboard": {
+                "ALL": -4
+            },
+            "Close flight in DCS / Sign out systems / Close Doors and gate area": {
+                "ALL": 0
+            }
+        };
+        
+        // Checklist Items
+        const checklistItems = [
+            "EY Boarding Pass",
+            "EY Baggage Tag",
+            "EY Bingo Sheets (3 copies)",
+            "Medlink Checklist",
+            "Staff Meal Waiver Form",
+            "High Visibility Vest 🦺",
+            "Risk Assessment Form"
+        ];
+        
+        // DOM Elements
+        const flightForm = document.getElementById('flightForm');
+        const wetLeaseCheckbox = document.getElementById('wetLease');
+        const wetLeaseContainer = document.getElementById('wetLeaseContainer');
+        
+        const flightStudySection = document.getElementById('flightStudySection');
+        const checklistSection = document.getElementById('checklistSection');
+        const timelineSection = document.getElementById('timelineSection');
+        const announcementsSection = document.getElementById('announcementsSection');
+        
+        const flight85AElement = document.getElementById('flight85A');
+        const flightAvSecElement = document.getElementById('flightAvSec');
+        const flightDVUElement = document.getElementById('flightDVU');
+        const gateTypeElement = document.getElementById('gateType');
+        const aircraftCategoryElement = document.getElementById('aircraftCategory');
+        const boardingMethodElement = document.getElementById('boardingMethod');
+        const dispatcherInfoElement = document.getElementById('dispatcherInfo');
+        const dispatcherNumberOutput = document.getElementById('dispatcherNumberOutput');
+        const agentsInfoElement = document.getElementById('agentsInfo');
+        const gateAgentsOutput = document.getElementById('gateAgentsOutput');
+        
+        const checklistItemsContainer = document.getElementById('checklistItems');
+        const toggleChecklist = document.getElementById('toggleChecklist');
+        
+        const currentTimeElement = document.getElementById('currentTime');
+        const stdDisplayElement = document.getElementById('stdDisplay');
+        const timelineContainer = document.getElementById('timelineContainer');
+        
+        const announcementModal = document.getElementById('announcementModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const announcementText = document.getElementById('announcementText');
+        const closeModal = document.getElementById('closeModal');
+        const copyAnnouncement = document.getElementById('copyAnnouncement');
+        
+        // Current Flight Data
+        let currentFlight = {
+            flightNumber: '',
+            destination: '',
+            std: '',
+            gateNumber: '',
+            aircraftType: '',
+            dispatcherNumber: '',
+            gateAgent1: '',
+            gateAgent2: '',
+            wetLease: false,
+            wetLeaseOperator: '',
+            boardingMethod: '',
+            gateType: ''
+        };
+        
+        // Event Listeners
+        wetLeaseCheckbox.addEventListener('change', function() {
+            wetLeaseContainer.classList.toggle('hidden', !this.checked);
+        });
+        
+        flightForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            currentFlight.flightNumber = document.getElementById('flightNumber').value;
+            currentFlight.destination = document.getElementById('destination').value.toUpperCase();
+            currentFlight.std = document.getElementById('std').value;
+            currentFlight.gateNumber = document.getElementById('gateNumber').value.toUpperCase();
+            currentFlight.aircraftType = document.getElementById('aircraftType').value;
+            currentFlight.dispatcherNumber = document.getElementById('dispatcherNumber').value;
+            currentFlight.gateAgent1 = document.getElementById('gateAgent1').value;
+            currentFlight.gateAgent2 = document.getElementById('gateAgent2').value;
+            currentFlight.wetLease = document.getElementById('wetLease').checked;
+            currentFlight.wetLeaseOperator = document.getElementById('wetLeaseOperator').value;
+            
+            // Determine boarding method (Contact or Bus)
+            currentFlight.boardingMethod = busGates.includes(currentFlight.gateNumber) ? 'Bus' : 'Contact';
+            
+            // Determine gate type
+            if (openGates.includes(currentFlight.gateNumber)) {
+                currentFlight.gateType = 'Open';
+            } else if (closedGates.includes(currentFlight.gateNumber)) {
+                currentFlight.gateType = 'Closed';
+            } else if (enhancedGates.includes(currentFlight.gateNumber)) {
+                currentFlight.gateType = 'Enhanced';
+            } else if (busGates.includes(currentFlight.gateNumber)) {
+                currentFlight.gateType = 'Bus/Remote';
+            } else {
+                currentFlight.gateType = 'Unknown';
+            }
+            
+            // Update Flight Study section
+            updateFlightStudy();
+            
+            // Show all sections
+            flightStudySection.classList.remove('hidden');
+            checklistSection.classList.remove('hidden');
+            timelineSection.classList.remove('hidden');
+            announcementsSection.classList.remove('hidden');
+            
+            // Generate checklist
+            generateChecklist();
+            
+            // Generate timeline
+            generateTimeline();
+            
+            // Scroll to flight study section
+            flightStudySection.scrollIntoView({ behavior: 'smooth' });
+        });
+        
+        toggleChecklist.addEventListener('click', function() {
+            const checklistItems = document.getElementById('checklistItems');
+            const isHidden = checklistItems.classList.contains('hidden');
+            
+            if (isHidden) {
+                checklistItems.classList.remove('hidden');
+                toggleChecklist.textContent = 'Hide Checklist';
+            } else {
+                checklistItems.classList.add('hidden');
+                toggleChecklist.textContent = 'Show Checklist';
+            }
+        });
+        
+        // Announcement buttons
+        document.querySelectorAll('.announcement-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const announcementType = this.getAttribute('data-announcement');
+                showAnnouncement(announcementType);
+            });
+        });
+        
+        closeModal.addEventListener('click', function() {
+            announcementModal.classList.add('hidden');
+        });
+        
+        copyAnnouncement.addEventListener('click', function() {
+            navigator.clipboard.writeText(announcementText.textContent)
+                .then(() => {
+                    const originalText = copyAnnouncement.innerHTML;
+                    copyAnnouncement.innerHTML = '<i data-feather="check" class="mr-2"></i> Copied!';
+                    setTimeout(() => {
+                        copyAnnouncement.innerHTML = originalText;
+                        feather.replace();
+                    }, 2000);
+                })
+                .catch(err => {
+                    console.error('Failed to copy text: ', err);
+                });
+        });
+        
+        // Functions
+        function updateFlightStudy() {
+            // Check if flight is 85A, AvSec, or DVU
+            const is85A = flight85A.includes(currentFlight.destination);
+            const isAvSec = flightAvSec.includes(currentFlight.destination);
+            const isDVU = flightDVU.includes(currentFlight.destination);
+            
+            flight85AElement.textContent = is85A ? 'Yes' : 'No';
+            flight85AElement.style.color = is85A ? 'green' : 'red';
+            
+            flightAvSecElement.textContent = isAvSec ? 'Yes' : 'No';
+            flightAvSecElement.style.color = isAvSec ? 'green' : 'red';
+            
+            flightDVUElement.textContent = isDVU ? 'Yes' : 'No';
+            flightDVUElement.style.color = isDVU ? 'green' : 'red';
+            
+            // Set gate type
+            gateTypeElement.textContent = currentFlight.gateType;
+            
+            // Set aircraft category
+            let aircraftCategory = '';
+            switch(currentFlight.aircraftType) {
+                case 'NB':
+                    aircraftCategory = 'Narrow Body';
+                    break;
+                case 'WB':
+                    aircraftCategory = 'Wide Body';
+                    break;
+                case 'A380':
+                    aircraftCategory = 'Super Jumbo (A380)';
+                    break;
+                default:
+                    aircraftCategory = 'Unknown';
+            }
+            aircraftCategoryElement.textContent = aircraftCategory;
+            
+            // Set boarding method
+            boardingMethodElement.textContent = currentFlight.boardingMethod;
+            
+            // Show dispatcher info if provided
+            if (currentFlight.dispatcherNumber) {
+                dispatcherInfoElement.classList.remove('hidden');
+                dispatcherNumberOutput.textContent = currentFlight.dispatcherNumber;
+            } else {
+                dispatcherInfoElement.classList.add('hidden');
+            }
+            
+            // Show agents info if provided
+            if (currentFlight.gateAgent1 || currentFlight.gateAgent2) {
+                agentsInfoElement.classList.remove('hidden');
+                let agents = [];
+                if (currentFlight.gateAgent1) agents.push(currentFlight.gateAgent1);
+                if (currentFlight.gateAgent2) agents.push(currentFlight.gateAgent2);
+                gateAgentsOutput.textContent = agents.join(' & ');
+            } else {
+                agentsInfoElement.classList.add('hidden');
+            }
+        }
+        
+        function generateChecklist() {
+            checklistItemsContainer.innerHTML = '';
+            
+            checklistItems.forEach(item => {
+                const checklistItem = document.createElement('div');
+                checklistItem.className = 'flex items-center p-3 bg-gray-50 rounded-lg border border-gray-200';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'h-5 w-5 mr-3';
+                checkbox.id = `checklist-${item.replace(/\s+/g, '-').toLowerCase()}`;
+                
+                const label = document.createElement('label');
+                label.htmlFor = checkbox.id;
+                label.className = 'text-gray-700';
+                label.textContent = item;
+                
+                checklistItem.appendChild(checkbox);
+                checklistItem.appendChild(label);
+                checklistItemsContainer.appendChild(checklistItem);
+            });
+        }
+        
+        function generateTimeline() {
+            timelineContainer.innerHTML = '';
+            
+            // Display STD
+            const stdTime = currentFlight.std;
+            const [stdHours, stdMinutes] = stdTime.split(':').map(Number);
+            stdDisplayElement.textContent = stdTime;
+            
+            // Update current time display
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            
+            // Generate timeline items
+            const timelineSequence = [
+                "Arrive at gate / Sign in to system / Check equipment / Check signage / Assign flight / Prepare dispatcher",
+                "Update FIDS – 'Gate Open'",
+                "Make Pre-boarding announcement (Closed gates)",
+                "Start Pre-boarding (if applicable) (Open gates)",
+                "Update FIDS – 'Boarding'",
+                "Start Green light boarding / Zonal & Class boarding announcements",
+                "Release first bus",
+                "Print onboard documents",
+                "Update FIDS – 'Last call'",
+                "Pass baggage offload details",
+                "Page missing passenger by name",
+                "Update FIDS – 'Gate closed'",
+                "Check on board for missing pax / Print MPRT / Offload pax / Print load details",
+                "Release last bus / Final paperwork",
+                "Boarding complete / All passengers onboard",
+                "Close flight in DCS / Sign out systems / Close Doors and gate area"
+            ];
+            
+            timelineSequence.forEach(activity => {
+                const timelineItem = document.createElement('div');
+                timelineItem.className = 'timeline-item p-4 border-l-4 border-gray-200 bg-gray-50 rounded-r-lg';
+                
+                // Get timing for this activity
+                let minutesBeforeSTD = 0;
+                const timingKey = currentFlight.aircraftType + '-' + (currentFlight.boardingMethod === 'Bus' ? 'B' : 'C');
+                
+                if (timingData[activity].ALL !== undefined) {
+                    minutesBeforeSTD = timingData[activity].ALL;
+                } else if (timingData[activity][timingKey] !== undefined) {
+                    minutesBeforeSTD = timingData[activity][timingKey];
+                }
+                
+                // Calculate activity time
+                const activityTime = new Date();
+                activityTime.setHours(stdHours, stdMinutes + minutesBeforeSTD, 0, 0);
+                
+                // Format time
+                const formattedTime = formatTime(activityTime);
+                
+                // Create timeline item content
+                const activityHeader = document.createElement('div');
+                activityHeader.className = 'flex justify-between items-center mb-1';
+                
+                const activityName = document.createElement('h3');
+                activityName.className = 'font-medium';
+                activityName.textContent = activity;
+                
+                const activityTimeElement = document.createElement('span');
+                activityTimeElement.className = 'text-sm font-semibold';
+                activityTimeElement.textContent = `${formattedTime} (D${minutesBeforeSTD >= 0 ? '+' : ''}${minutesBeforeSTD})`;
+                
+                activityHeader.appendChild(activityName);
+                activityHeader.appendChild(activityTimeElement);
+                
+                timelineItem.appendChild(activityHeader);
+                
+                // Add status indicator
+                const statusElement = document.createElement('div');
+                statusElement.className = 'text-xs font-medium';
+                statusElement.setAttribute('data-activity-time', activityTime.getTime());
+                
+                timelineItem.appendChild(statusElement);
+                
+                timelineContainer.appendChild(timelineItem);
+            });
+            
+            // Update timeline statuses
+            updateTimelineStatuses();
+            setInterval(updateTimelineStatuses, 1000);
+        }
+        
+        function updateTimelineStatuses() {
+            const now = new Date();
+            
+            document.querySelectorAll('.timeline-item').forEach(item => {
+                const statusElement = item.querySelector('div[data-activity-time]');
+                const activityTime = parseInt(statusElement.getAttribute('data-activity-time'));
+                
+                // Calculate time difference in minutes
+                const diffMinutes = (activityTime - now) / (1000 * 60);
+                
+                // Determine status
+                if (diffMinutes > 5) {
+                    // Pending (more than 5 minutes in future)
+                    statusElement.textContent = 'Status: Pending';
+                    statusElement.style.color = 'gray';
+                    item.classList.remove('active', 'completed');
+                } else if (diffMinutes >= -15) {
+                    // Active (within 15 minutes of activity time)
+                    statusElement.textContent = 'Status: Active';
+                    statusElement.style.color = 'green';
+                    item.classList.add('active');
+                    item.classList.remove('completed');
+                } else {
+                    // Completed (more than 15 minutes past activity time)
+                    statusElement.textContent = 'Status: Completed';
+                    statusElement.style.color = 'gray';
+                    item.classList.add('completed');
+                    item.classList.remove('active');
+                }
+            });
+        }
+        
+        function updateCurrentTime() {
+            const now = new Date();
+            currentTimeElement.textContent = formatTime(now);
+        }
+        
+        function formatTime(date) {
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+        
+        function showAnnouncement(type) {
+            let announcement = '';
+            let title = '';
+            
+            // Get current time for greeting
+            const now = new Date();
+            const hours = now.getHours();
+            let greeting = '';
+            
+            if (hours < 12) {
+                greeting = 'Good morning';
+            } else if (hours < 18) {
+                greeting = 'Good afternoon';
+            } else {
+                greeting = 'Good evening';
+            }
+            
+            // Wet lease text
+            const wetLeaseText = currentFlight.wetLease ? ` operated by ${currentFlight.wetLeaseOperator}` : '';
+            
+            switch(type) {
+                case 'preBoarding':
+                    title = 'Pre-Boarding Announcement';
+                    announcement = `${greeting} and welcome to Etihad flight ${currentFlight.flightNumber}${wetLeaseText} to ${currentFlight.destination}. We'll begin group boarding shortly. Please check your boarding pass now to locate your group number. We'll invite guests to board in sequence: priority groups first, then Economy groups in order. We appreciate your cooperation - please remain seated until your group is called. For guests travelling in Economy, your cabin allowance is one piece up to 7 kg. Items above this limit will need to be checked in at the gate. Guests requiring special assistance, please come forward now. Please ensure that you have all your personal belongings with you, including any valuables and travel documents, before boarding. We'd like to welcome back our Etihad Guest members and thank you to everyone for choosing Etihad. We wish you a pleasant journey to ${currentFlight.destination}.`;
+                    break;
+                    
+                case 'priorityGroup1':
+                    title = 'Priority Group 1 Announcement';
+                    announcement = `${greeting} and welcome to Etihad flight ${currentFlight.flightNumber}${wetLeaseText} to ${currentFlight.destination}. Guests in Group 1, including Etihad Guest Platinum are now welcome to board through the priority lane at your leisure. All remaining guests, thank you for your patience. We'll invite you to board shortly.`;
+                    break;
+                    
+                case 'priorityGroup2':
+                    title = 'Priority Group 2 Announcement';
+                    announcement = `${greeting} and welcome to Etihad flight ${currentFlight.flightNumber}${wetLeaseText} to ${currentFlight.destination}. Guests in Group 2 including Etihad Guest Gold are now welcome to board through the priority lane. All remaining guests, thank you for your patience. We'll invite you to board shortly.`;
+                    break;
+                    
+                case 'group3':
+                    title = 'Group 3 Announcement';
+                    announcement = `${greeting} and welcome to Etihad flight ${currentFlight.flightNumber}${wetLeaseText} to ${currentFlight.destination}. Guests in Group 3 including Etihad Guest Silver are now welcome to board. All remaining guests, thank you for your patience. We'll invite you to board shortly.`;
+                    break;
+                    
+                case 'group4to6':
+                    title = 'Group 4-6 Announcement';
+                    announcement = `${greeting} and welcome to Etihad flight ${currentFlight.flightNumber}${wetLeaseText} to ${currentFlight.destination}. Guests in group [X], you are now welcome to board. All remaining guests, thank you for your patience. We'll invite you to board shortly.`;
+                    break;
+                    
+                case 'finalCall':
+                    title = 'Final Call Announcement';
+                    announcement = `Etihad flight ${currentFlight.flightNumber}${wetLeaseText} to ${currentFlight.destination} now invites all remaining guests to board at gate ${currentFlight.gateNumber}. This is the final boarding call. Your aircraft is now ready for departure.`;
+                    break;
+                    
+                case 'individualPaging':
+                    title = 'Individual Paging Announcement';
+                    announcement = `This is an announcement for Mr/Ms/Mrs [Full name] travelling on Etihad flight ${currentFlight.flightNumber} to ${currentFlight.destination}. If you hear this, please proceed to gate ${currentFlight.gateNumber} immediately. Thank you.`;
+                    break;
+            }
+            
+            // Show modal with announcement
+            modalTitle.textContent = title;
+            announcementText.textContent = announcement;
+            announcementModal.classList.remove('hidden');
+        }
+        
+        // Initialize Feather Icons
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+        });
+    </script>
+</body>
+</html>
